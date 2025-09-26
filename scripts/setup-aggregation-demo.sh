@@ -172,11 +172,13 @@ echo ""
 echo "Step 8: Setting up LDAP certificates..."
 echo "   Extracting LDAP certificates from containers..."
 ./scripts/fix-ldaps-certificates.sh
-echo "   Rebuilding Passbolt with certificate bundle..."
+echo "   Switching to aggregation LDAP configuration..."
+cp config/passbolt/ldap-aggregation.php config/passbolt/ldap.php
+echo "   Rebuilding Passbolt with certificate bundle and aggregation config..."
 docker compose build passbolt
 docker compose up -d passbolt
 wait_for_service "Passbolt" 443 60
-echo "✓ LDAP certificates configured"
+echo "✓ LDAP certificates and aggregation configuration ready"
 
 # Step 9: Generate GPG keys for demo users
 echo ""
