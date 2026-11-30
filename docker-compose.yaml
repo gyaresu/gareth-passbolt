@@ -177,6 +177,8 @@ services:
       - ./subscription_key.txt:/etc/passbolt/subscription_key.txt:ro
       # persistent storage for SIEM logs
       - ./logs/passbolt:/var/log/passbolt
+      # Shared syslog socket directory with the rsyslog sidecar (audit profile)
+      - syslog_socket:/var/run/syslog-socket
 
     command:
       - /bin/bash
@@ -204,6 +206,10 @@ services:
         # Uncomment the below two lines if you are using ldap sync. Change '* * * * *' to your preferred sync schedule. More info: https://en.wikipedia.org/wiki/Cron
         # touch /var/log/cron.log && chown www-data:www-data /var/log/cron.log
         # echo '* * * * * www-data exec /bin/bash -c "source /etc/environment && /usr/share/php/passbolt/bin/cake directory_sync all --persist" >> /var/log/cron.log 2>&1' >> /etc/cron.d/passbolt-pro-server
+
+        # Point /dev/log at the rsyslog sidecar's socket. The link resolves on each write,
+        # so start order doesn't matter; without the audit profile, syslog writes are dropped.
+        ln -sf /var/run/syslog-socket/syslog.sock /dev/log
 
         /usr/bin/wait-for.sh -t 0 db:3306 -- /docker-entrypoint.sh
 
@@ -313,6 +319,8 @@ services:
     image: rsyslog/rsyslog:latest
     platform: linux/amd64  # Explicit platform to suppress warning (image works via emulation on arm64)
     container_name: rsyslog
+    # Root, so imuxsock can create the socket in the shared volume
+    user: root
     restart: unless-stopped
     volumes:
       - ./config/rsyslog/rsyslog.conf:/etc/rsyslog.conf:ro
